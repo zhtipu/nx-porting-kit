@@ -7,7 +7,7 @@ Native Nintendo Switch ports of Xbox 360 games, in one app. Pick a game, add you
 
 - Shank
 - Shank 2
-- The Bourne Conspiracy (coming soon)
+- The Bourne Conspiracy (beta, needs NX Porting Kit 1.1.0 or newer)
 
 More games appear in the library automatically. Use **Settings > Check for new games**.
 
@@ -22,7 +22,7 @@ Windows may show a SmartScreen warning because the app is not code-signed. Choos
 - Windows 10 or 11
 - Your own copy of the game (the package file or disc image, or the folder it was extracted to)
 - Your own Switch `prod.keys`
-- About 7 GB of free disk space while it builds
+- Free disk space while it builds: about 7 GB for Shank and Shank 2, about 16 GB for The Bourne Conspiracy
 - A Switch that can install NSP files
 
 ## How to use
@@ -30,8 +30,10 @@ Windows may show a SmartScreen warning because the app is not code-signed. Choos
 1. Open **Settings** and choose your `prod.keys`. You only do this once.
 2. Open the **Library** and click a game.
 3. Drop in or browse for your game files.
+   Some games then show **Graphics settings**: the recommended ones are what the port was tested with.
 4. Click **Build NSP** and wait for it to finish.
 5. Install the NSP on your Switch. That is all, everything is inside it.
+   An NSP larger than 4 GB (The Bourne Conspiracy) needs a USB install or a memory card formatted as exFAT.
 
 The finished files are saved in `Documents\NX Porting Kit` unless you choose another folder.
 

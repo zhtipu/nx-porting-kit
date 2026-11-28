@@ -2,18 +2,18 @@
   "schema": 1,
   "id": "bourne",
   "name": "The Bourne Conspiracy",
-  "tagline": "Xbox 360  ·  In development",
+  "tagline": "Xbox 360  ·  Native Switch port",
   "version": "0.1.0",
-  "status": "soon",
+  "status": "beta",
   "order": 30,
-  "requires_app": "1.0.0",
+  "requires_app": "1.1.0",
   "accent": "#3B82F6",
   "icon": "icon.jpg",
-  "disk_gb": 22,
-  "about": "A native Nintendo Switch port of The Bourne Conspiracy, the third-person action game based on the Jason Bourne films.",
+  "disk_gb": 16,
+  "about": "A native Nintendo Switch port of The Bourne Conspiracy, the third-person action game based on the Jason Bourne films. It installs as a standalone NSP built from your own copy of the game.",
   "input": {
     "label": "The Bourne Conspiracy game files",
-    "hint": "Your game package file, or the folder it was extracted to.",
+    "hint": "Your game disc image (.iso), or the folder that holds default.xex.",
     "title_ids": [
       "565507D4"
     ]
@@ -24,8 +24,126 @@
     "publisher": "github.com/zhtipu",
     "version": "0.1.0"
   },
-  "notes": [
-    "It will appear here as soon as it is ready."
+  "options": [
+    {
+      "id": "handheld_resolution",
+      "label": "Handheld resolution",
+      "hint": "Lower runs faster. 360p and 540p are sharpened back up to the screen.",
+      "default": "360",
+      "choices": [
+        { "value": "360", "label": "360p, upscaled" },
+        { "value": "540", "label": "540p, upscaled" },
+        { "value": "720", "label": "720p" }
+      ]
+    },
+    {
+      "id": "docked_resolution",
+      "label": "TV resolution",
+      "hint": "When the Switch is docked.",
+      "default": "720",
+      "choices": [
+        { "value": "720", "label": "720p" },
+        { "value": "1080", "label": "1080p" }
+      ]
+    },
+    {
+      "id": "anti_aliasing",
+      "label": "Anti-aliasing",
+      "hint": "Smoother edges on characters and buildings.",
+      "default": "on",
+      "choices": [
+        { "value": "on", "label": "On" },
+        { "value": "off", "label": "Off" }
+      ]
+    },
+    {
+      "id": "shadows",
+      "label": "Shadows",
+      "hint": "Half size runs a little faster in busy scenes.",
+      "default": "full",
+      "choices": [
+        { "value": "full", "label": "Full size" },
+        { "value": "half", "label": "Half size" }
+      ]
+    },
+    {
+      "id": "effects",
+      "label": "Game effects",
+      "hint": "Performance turns off motion blur, lens flares and heat haze and lowers some detail. Original keeps the game as it shipped, but runs slower.",
+      "default": "performance",
+      "choices": [
+        { "value": "performance", "label": "Performance" },
+        { "value": "original", "label": "Original" }
+      ]
+    }
   ],
-  "steps": []
+  "notes": [
+    "Needs about 16 GB of free space while it works.",
+    "The NSP is over 4 GB: install it over USB, or use a memory card formatted as exFAT.",
+    "Making the shaders for your Switch takes a while; the whole build can take 20 minutes or more."
+  ],
+  "outputs_help": "One NSP, ready to install on your Switch.",
+  "steps": [
+    {
+      "type": "fetch",
+      "title": "Download port files",
+      "source": "archive",
+      "repo": "zhtipu/bourne-nx-installer",
+      "ref": "main",
+      "dest": "installer"
+    },
+    {
+      "type": "fetch",
+      "title": "Download port files",
+      "source": "release",
+      "repo": "zhtipu/Bourne-NX",
+      "asset": "bourne.nro",
+      "dest": "installer/release/bourne.nro",
+      "tag": "v0.1.0"
+    },
+    {
+      "type": "fetch",
+      "title": "Download port files",
+      "source": "release",
+      "repo": "zhtipu/Bourne-NX",
+      "asset": "nsp-loader.zip",
+      "dest": "loader",
+      "unzip": true
+    },
+    {
+      "type": "tool",
+      "title": "Prepare your game",
+      "name": "node",
+      "cwd": "installer",
+      "args": [
+        "test/package_node.mjs",
+        "{work}/package",
+        "{game}",
+        "--settings",
+        "{options}"
+      ],
+      "expect": [
+        "package/bourne-nx/game_root.nxpack",
+        "package/bourne-nx/game_root.nxidx",
+        "package/bourne-nx/deko3d_glsl.bin"
+      ]
+    },
+    {
+      "type": "pack_nsp",
+      "title": "Build the NSP",
+      "exefs": {
+        "main": "loader/main",
+        "npdm": "loader/main.npdm"
+      },
+      "romfs": [
+        { "from": "package/bourne-nx/bourne.nro", "to": "bourne.nro" },
+        { "from": "package/bourne-nx/game_root.nxpack", "to": "game_root.nxpack" },
+        { "from": "package/bourne-nx/game_root.nxidx", "to": "game_root.nxidx" },
+        { "from": "package/bourne-nx/deko3d_glsl.bin", "to": "deko3d_glsl.bin" },
+        { "from": "package/bourne-nx/deko3d_shaders.bin", "to": "deko3d_shaders.bin" },
+        { "from": "package/bourne-nx/bourne_settings.toml", "to": "bourne_settings.toml" },
+        { "from": "package/bourne-nx/LICENSES.txt", "to": "LICENSES.txt" }
+      ]
+    }
+  ]
 }
