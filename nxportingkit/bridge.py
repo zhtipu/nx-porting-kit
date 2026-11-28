@@ -142,7 +142,7 @@ class Bridge(QObject):
                     emit({"type": "log", "text": "Preview only: nothing is downloaded or written."})
                     emit({"type": "done", "ok": True, "message": "The steps above would run in this order."})
                 else:
-                    runner.run_port(p, a["path"], out_dir, emit, self._cancel)
+                    runner.run_port(p, a["path"], out_dir, emit, self._cancel, a.get("options"))
             finally:
                 self._busy = False
                 self.busyChanged.emit()

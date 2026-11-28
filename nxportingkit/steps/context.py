@@ -30,6 +30,7 @@ class Ctx:
         if not isinstance(s, str):
             return s
         table = {"work": self.work, "out": self.out, "game": self.game, "keys": settings.keys_path(),
+                 "options": os.path.join(self.work, "options.json"),
                  **{k: str(v) for k, v in self.vars.items()}}
 
         def sub(m):

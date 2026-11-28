@@ -20,7 +20,7 @@ Windows may show a SmartScreen warning because the app is not code-signed. Choos
 ## What you need
 
 - Windows 10 or 11
-- Your own copy of the game (the package file, or the folder it was extracted to)
+- Your own copy of the game (the package file or disc image, or the folder it was extracted to)
 - Your own Switch `prod.keys`
 - About 7 GB of free disk space while it builds
 - A Switch that can install NSP files

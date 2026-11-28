@@ -14,6 +14,26 @@ Flickable {
     readonly property bool soon: g ? g.status === "soon" : false
     readonly property bool needKeys: g ? g.needs_keys && !app.settingsState.keys : false
     readonly property bool ready: g && check.ok && g.blocked === "" && !soon && !needKeys
+    // 1.1.0: the port's build options (port.json "options"), shown once the game files are found. Each starts at the
+    // port's recommended choice.
+    readonly property var options: g && g.options ? g.options : []
+    property var chosen: ({})
+    readonly property bool allRecommended: {
+        for (var i = 0; i < options.length; i++)
+            if (chosen[options[i].id] !== undefined && chosen[options[i].id] !== options[i].default) return false
+        return true
+    }
+    function choiceIndex(o) {
+        var v = chosen[o.id] !== undefined ? chosen[o.id] : o.default
+        for (var i = 0; i < o.choices.length; i++) if (o.choices[i].value === v) return i
+        return 0
+    }
+    function choiceModel(o) {
+        return o.choices.map(function (c) {
+            return { value: c.value, label: c.value === o.default ? c.label + "  (recommended)" : c.label }
+        })
+    }
+    function choose(id, value) { var c = Object.assign({}, chosen); c[id] = value; chosen = c }
 
     clip: true
     contentWidth: width
@@ -21,7 +41,10 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar { }
 
-    onGChanged: { path = ""; check = ({ ok: false, error: "" }); contentY = 0 }
+    onGChanged: {
+        path = (typeof startPath !== "undefined" && startPath !== "" && g) ? startPath : ""
+        check = ({ ok: false, error: "" }); chosen = ({}); contentY = 0
+    }
     onPathChanged: validate.restart()
     Timer {
         id: validate; interval: 220
@@ -36,7 +59,10 @@ Flickable {
         path = s.replace(/\//g, "\\")
     }
     function begin(dry) {
-        var r = JSON.parse(bridge.start(JSON.stringify({ id: g.id, path: path.trim() }), dry))
+        var values = {}
+        for (var i = 0; i < options.length; i++)
+            values[options[i].id] = chosen[options[i].id] !== undefined ? chosen[options[i].id] : options[i].default
+        var r = JSON.parse(bridge.start(JSON.stringify({ id: g.id, path: path.trim(), options: values }), dry))
         if (!r.ok) { app.toast(r.error, "bad"); return }
         app.op.begin((dry ? "Preview: " : "Setting up ") + g.name, dry)
     }
@@ -102,12 +128,12 @@ Flickable {
                     Field {
                         id: pathField
                         Layout.fillWidth: true; mono: true
-                        placeholderText: "Drop the package or folder here, or browse"
+                        placeholderText: "Drop the game file or folder here, or browse"
                         text: page.path
                         invalid: page.path.trim() !== "" && !page.check.ok
                         onTextEdited: page.path = text
                     }
-                    Btn { text: "File"; glyph: ""; onClicked: { var p = dialogs.pickFile("Choose the game package", "All files (*)"); if (p) page.path = p.replace(/\//g, "\\") } }
+                    Btn { text: "File"; glyph: ""; onClicked: { var p = dialogs.pickFile("Choose the game file", "All files (*)"); if (p) page.path = p.replace(/\//g, "\\") } }
                     Btn { text: "Folder"; glyph: ""; onClicked: { var p = dialogs.pickFolder(""); if (p) page.path = p.replace(/\//g, "\\") } }
                 }
                 Text {
@@ -122,9 +148,47 @@ Flickable {
             }
         }
 
+        // 1b. Settings for this build (1.1.0): shown once the game files are found
+        Card {
+            Layout.fillWidth: true; revealOn: page.active && page.check.ok; order: 2
+            visible: !page.soon && page.check.ok && page.options.length > 0
+            ColumnLayout {
+                width: parent.width; spacing: 12
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 10
+                    Text { text: "Graphics settings"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                    Chip { visible: page.allRecommended; text: "Recommended"; tone: "good"; glyph: "" }
+                    Btn { visible: !page.allRecommended; text: "Use recommended"; kind: "ghost"; onClicked: page.chosen = ({}) }
+                }
+                Text {
+                    text: "The recommended settings are the ones this port was tested with. You can change them for your build."
+                    color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                }
+                Repeater {
+                    model: page.options
+                    delegate: RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true; spacing: 14
+                        ColumnLayout {
+                            Layout.fillWidth: true; spacing: 2
+                            Text { text: modelData.label; color: Theme.text; font.family: Theme.font; font.pixelSize: 14 }
+                            Text { visible: modelData.hint !== ""; text: modelData.hint; color: Theme.textDim; font.family: Theme.font; font.pixelSize: 12; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                        }
+                        Combo {
+                            Layout.preferredWidth: 260
+                            controlled: true
+                            model: page.choiceModel(modelData)
+                            currentIndex: page.choiceIndex(modelData)
+                            onActivated: function (i) { page.choose(modelData.id, modelData.choices[i].value) }
+                        }
+                    }
+                }
+            }
+        }
+
         // 2. What will happen
         Card {
-            Layout.fillWidth: true; revealOn: page.active; order: 2
+            Layout.fillWidth: true; revealOn: page.active; order: 3
             ColumnLayout {
                 width: parent.width; spacing: 10
                 Text { text: page.soon ? "Status" : "What happens"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold }
@@ -149,7 +213,7 @@ Flickable {
 
         // 3. Output
         Card {
-            Layout.fillWidth: true; revealOn: page.active; order: 3
+            Layout.fillWidth: true; revealOn: page.active; order: 4
             visible: !page.soon
             ColumnLayout {
                 width: parent.width; spacing: 10

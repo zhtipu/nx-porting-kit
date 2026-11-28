@@ -1,11 +1,12 @@
 """Runs a port's steps in order and reports in the event protocol OpSheet.qml renders:
 plan, step (run|ok|skip|fail), log, progress, done."""
+import json
 import os
 import shutil
 import threading
 import time
 
-from . import gamefile, net, settings
+from . import catalog, gamefile, net, settings
 from .steps import REGISTRY, Skip, StepError
 from .steps.context import Ctx
 
@@ -48,7 +49,7 @@ def group_steps(steps: list) -> list:
     return groups
 
 
-def run_port(port: dict, game: str, out_dir: str, emit, cancel: threading.Event) -> bool:
+def run_port(port: dict, game: str, out_dir: str, emit, cancel: threading.Event, options: dict | None = None) -> bool:
     ctx = Ctx(port, game, out_dir, emit, cancel)
     g = gamefile.inspect(game, port.get("input", {}))
     if g.get("path"):                       # a package found inside a chosen folder
@@ -59,6 +60,13 @@ def run_port(port: dict, game: str, out_dir: str, emit, cancel: threading.Event)
     emit({"type": "plan", "steps": [grp[0] for grp in groups]})
     net.clear_dir(ctx.work)
     os.makedirs(out_dir, exist_ok=True)
+    # 1.1.0: the build options the user chose ({options} in a step's arguments: this file).
+    os.makedirs(ctx.work, exist_ok=True)
+    chosen = catalog.resolve_options(port, options)
+    with open(os.path.join(ctx.work, "options.json"), "w", encoding="utf-8") as f:
+        json.dump(chosen, f, indent=1)
+    if chosen:
+        emit({"type": "log", "text": "Settings: " + ", ".join(f"{k} {v}" for k, v in chosen.items())})
     started = time.time()
     for i, s in enumerate(steps):
         gi = of[i]

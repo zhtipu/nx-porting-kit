@@ -40,6 +40,9 @@ def main():
     ctx.setContextProperty("dialogs", dialogs)
     ctx.setContextProperty("startPage", int(args[args.index("--page") + 1]) if "--page" in args else 0)
     ctx.setContextProperty("startGame", args[args.index("--game") + 1] if "--game" in args else "")
+    # Development: --path fills the game page's game files field (with --game and --shot, to see the page as it is
+    # once a game is found).
+    ctx.setContextProperty("startPath", args[args.index("--path") + 1] if "--path" in args else "")
     engine.warnings.connect(lambda ws: [print(w.toString(), file=sys.stderr) for w in ws])
     engine.load(QUrl.fromLocalFile(os.path.join(HERE, "qml", "Main.qml")))
     if not engine.rootObjects():

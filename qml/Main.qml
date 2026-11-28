@@ -104,12 +104,12 @@ ApplicationWindow {
                 x: 12; y: 100; width: parent.width - 24; height: model.length * 48
                 readonly property var model: [ { t: "Library", g: "\uE80F" }, { t: "Settings", g: "\uE713" }, { t: "About", g: "\uE946" } ]
 
+                // The selection: a flat band across the whole sidebar, edge to edge, in the accent's soft tint.
                 Rectangle {
-                    width: parent.width; height: 42; radius: 11
-                    y: root.navIndex * 48 + 3
-                    color: Theme.accentSoft; border.width: 1; border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5)
+                    x: -nav.x; width: nav.parent.width; height: 46
+                    y: root.navIndex * 48 + 1
+                    color: Theme.accentSoft
                     Behavior on y { SpringAnimation { spring: 4.2; damping: 0.38; mass: 0.7 } }
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 3; height: 18; radius: 2; color: Theme.accent }
                 }
                 Repeater {
                     model: nav.model
