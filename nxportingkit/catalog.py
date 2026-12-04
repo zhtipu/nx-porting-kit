@@ -119,7 +119,9 @@ def refresh_remote(force: bool = False) -> dict:
     except (net.NetError, OSError, ValueError, KeyError, zipfile.BadZipFile):
         return {"ok": False, "new": [], "updated": [],
                 "error": "Could not reach the game list. Check your connection and try again."}
-    known = {p["id"]: p.get("version", "") for p in load_all()}
+    # 1.1.1: a game counts as updated when anything in its manifest changed (Bourne went from "soon" to "beta" at the
+    # same version 0.1.0, and 1.1.0 saw no change, so the library kept showing "Coming soon" until a restart).
+    known = {p["id"]: _comparable(p) for p in load_all()}
     new, updated = [], []
     for gid, g in games.items():
         m = g["port"]
@@ -133,9 +135,14 @@ def refresh_remote(force: bool = False) -> dict:
         name = m.get("name", gid)
         if gid not in known:
             new.append(name)
-        elif known[gid] != m.get("version", ""):
+        elif known[gid] != _comparable(m):
             updated.append(name)
     return {"ok": True, "new": new, "updated": updated, "error": ""}
+
+
+def _comparable(m: dict) -> str:
+    """A manifest as the catalog has it, for change detection: without the fields the app adds when it loads one."""
+    return json.dumps({k: v for k, v in m.items() if k not in ("_dir", "blocked", "icon_url")}, sort_keys=True)
 
 
 def load_all() -> list:

@@ -52,7 +52,7 @@ ApplicationWindow {
         function onCatalogChecked(s) {
             var r = JSON.parse(s)
             root.checkingGames = false
-            if (r.new.length || r.updated.length) root.reloadLibrary()
+            if (r.ok) root.reloadLibrary()  // 1.1.1: always, so a changed game never waits for a restart
             if (!r.manual) return
             root.gamesResultBad = !r.ok
             if (!r.ok) root.gamesResult = r.error
