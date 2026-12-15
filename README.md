@@ -1,5 +1,5 @@
 # NX Porting Kit
-<img width="1158" height="487" alt="image" src="https://github.com/user-attachments/assets/1e08b3b5-15c8-41e2-b246-a228a0b1a0d6" />
+<img width="1155" height="587" alt="image" src="https://github.com/user-attachments/assets/58c95294-c5c1-42e5-8c96-8d321376801f" />
 
 Native Nintendo Switch ports of Xbox 360 games, and homebrew apps as standalone NSPs, in one app. Pick one, add your own copy of the game if it needs one, and get an installable NSP.
 
