@@ -50,8 +50,9 @@ def fetch(s: dict, ctx) -> None:
         ref = s.get("ref", "main")
         ctx.log(f"Downloading source of github.com/{repo} ({ref})")
         key = f"{repo}@{ref}"
+        got = lambda n: ctx.progress(-1, f"{repo.split('/')[-1]}  {n / 1e6:.0f} MB")  # noqa: E731
         path = net.fetch_cached(key, lambda: f"https://github.com/{repo}/archive/{ref}.zip", "src.zip", prog,
-                                ctx.cancel, sha)
+                                ctx.cancel, sha, got)
 
     if source == "archive" or s.get("unzip"):
         os.makedirs(dest, exist_ok=True)

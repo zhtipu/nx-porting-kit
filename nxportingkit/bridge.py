@@ -7,7 +7,7 @@ import threading
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
 
-from . import catalog, gamefile, paths, runner, settings, updater
+from . import catalog, gamefile, nsp, paths, runner, settings, updater
 
 
 def _j(o):
@@ -76,7 +76,7 @@ class Bridge(QObject):
     def settingsState(self):
         st = settings.load()
         return _j({"output_dir": st["output_dir"], "keys": settings.keys_present(),
-                   "check_catalog": st["check_catalog"],
+                   "check_catalog": st["check_catalog"], "random_title_id": bool(st["random_title_id"]),
                    "version": paths.APP_VERSION, "home": paths.home()})
 
     @Slot(str, result=str)
@@ -123,7 +123,9 @@ class Bridge(QObject):
         if not p:
             return _j({"ok": False, "error": "Unknown game."})
         out_dir = a.get("out") or settings.load()["output_dir"]
-        err = runner.preflight(p, a["path"], out_dir)
+        if a.get("title_id") and not nsp.valid_app_title_id(a["title_id"]):
+            return _j({"ok": False, "error": "That title ID is not valid: 16 hex digits starting with 01."})
+        err = runner.preflight(p, a.get("path", ""), out_dir)
         if err:
             return _j({"ok": False, "error": err})
         if self._busy:
@@ -142,12 +144,17 @@ class Bridge(QObject):
                     emit({"type": "log", "text": "Preview only: nothing is downloaded or written."})
                     emit({"type": "done", "ok": True, "message": "The steps above would run in this order."})
                 else:
-                    runner.run_port(p, a["path"], out_dir, emit, self._cancel, a.get("options"))
+                    runner.run_port(p, a.get("path", ""), out_dir, emit, self._cancel, a.get("options"),
+                                    a.get("title_id"))
             finally:
                 self._busy = False
                 self.busyChanged.emit()
         threading.Thread(target=work, daemon=True).start()
         return _j({"ok": True})
+
+    @Slot(result=str)
+    def randomTitleId(self):
+        return nsp.random_title_id()
 
     @Slot()
     def cancel(self):

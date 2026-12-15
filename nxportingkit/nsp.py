@@ -56,3 +56,38 @@ def write_control(folder: str, icon_src: str, title: str, publisher: str, versio
     make_icon(icon_src, os.path.join(folder, "icon_AmericanEnglish.dat"))
     with open(os.path.join(folder, "control.nacp"), "wb") as f:
         f.write(make_nacp(title, publisher, version, title_id))
+
+
+# ---- 1.2.0: apps -----------------------------------------------------------------------------------------------
+def nro_version(path: str) -> str:
+    """The display version in an NRO's embedded NACP (its asset section), or "" when it has none."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(0x80)
+            if len(head) < 0x80 or head[0x10:0x14] != b"NRO0":
+                return ""
+            size = struct.unpack_from("<I", head, 0x18)[0]
+            f.seek(size)
+            aset = f.read(0x38)
+            if len(aset) < 0x38 or aset[:4] != b"ASET":
+                return ""
+            nacp_off, nacp_size = struct.unpack_from("<QQ", aset, 0x18)
+            if nacp_size < 0x3070:
+                return ""
+            f.seek(size + nacp_off + 0x3060)
+            raw = f.read(16)
+    except OSError:
+        return ""
+    return raw.split(b"\0", 1)[0].decode("ascii", "ignore").strip()
+
+
+def random_title_id() -> str:
+    """A random application title ID: 01, ten random hex digits, then 0000 (the low digits are for updates and
+    add-ons)."""
+    return "01" + os.urandom(5).hex().upper() + "0000"
+
+
+def valid_app_title_id(tid: str) -> bool:
+    """An application title ID an app NSP may use: 16 hex digits starting with 01 (the loader accepts that range)."""
+    import re
+    return bool(re.fullmatch(r"01[0-9A-Fa-f]{14}", tid or ""))

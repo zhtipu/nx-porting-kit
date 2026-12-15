@@ -25,11 +25,12 @@ Flickable {
             Layout.fillWidth: true; revealOn: page.active; order: 0
             RowLayout {
                 width: parent.width; spacing: 22
-                Image { Layout.preferredWidth: 84; Layout.preferredHeight: 84; Layout.alignment: Qt.AlignTop
-                        source: "../assets/icon.png"; sourceSize: Qt.size(168, 168); smooth: true; mipmap: true }
+                // 1.2.0: the logo stands for both the icon and the name
+                Image { Layout.preferredWidth: 230; Layout.preferredHeight: 230 * 364 / 800; Layout.alignment: Qt.AlignTop
+                        source: Theme.dark ? "../assets/header.png" : "../assets/header_dark.png"
+                        sourceSize: Qt.size(460, 210); smooth: true; mipmap: true; fillMode: Image.PreserveAspectFit }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 10
-                    Text { text: "NX Porting Kit"; color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: 28; font.weight: Font.DemiBold; font.letterSpacing: -0.5 }
                     Row {
                         spacing: 8
                         Chip { text: "App " + (page.app.settingsState.version || ""); tone: "accent" }
@@ -37,7 +38,7 @@ Flickable {
                     }
                     Text {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; lineHeight: 1.25
-                        text: "Native Nintendo Switch ports of Xbox 360 games. Pick a game, add your copy, and get an installable NSP."
+                        text: "Native Nintendo Switch ports of Xbox 360 games, and homebrew apps as standalone NSPs. Pick one, add your copy of the game if it needs one, and get an installable NSP."
                         color: Theme.textDim; font.family: Theme.font; font.pixelSize: 14
                     }
                 }

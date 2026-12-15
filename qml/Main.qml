@@ -14,6 +14,8 @@ ApplicationWindow {
     property int cur: typeof startPage !== "undefined" ? startPage : 0
     property var library: []
     property var game: null
+    // 1.2.0: the Library's tab (0 games, 1 apps); --tab sets it for screenshots
+    property int libraryTab: typeof startTab !== "undefined" ? startTab : 0
     property var settingsState: ({})
     property var update: ({})
     property bool checkingGames: false
@@ -37,7 +39,9 @@ ApplicationWindow {
     function checkUpdate(manual) { checkingUpdate = true; updateError = ""; bridge.checkUpdate() }
     function installUpdate() { updating = true; updateProgress = 0; updateError = ""; bridge.installUpdate() }
     function openGame(id) {
-        for (var i = 0; i < library.length; i++) if (library[i].id === id) { game = library[i]; cur = 3; return }
+        for (var i = 0; i < library.length; i++) if (library[i].id === id) {
+            game = library[i]; libraryTab = library[i].kind === "app" ? 1 : 0; cur = 3; return
+        }
     }
 
     Component.onCompleted: {
@@ -76,10 +80,17 @@ ApplicationWindow {
             color: Theme.sidebar
             Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.border }
 
-            Row {
-                x: 22; y: 26; spacing: 10
-                Image { width: 30; height: 30; source: "../assets/icon.png"; sourceSize: Qt.size(64, 64); smooth: true; mipmap: true }
-                Text { text: "NX Porting Kit"; color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: 18; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+            // 1.2.0: the logo is the app's name too (white on dark, black on light). It settles in once at start.
+            Image {
+                id: brand
+                x: 24; y: 24; width: side.width - 48; height: width * 364 / 800
+                source: Theme.dark ? "../assets/header.png" : "../assets/header_dark.png"
+                sourceSize: Qt.size(width * 2, height * 2); smooth: true; mipmap: true
+                fillMode: Image.PreserveAspectFit
+                opacity: 0; scale: 0.96
+                Component.onCompleted: { opacity = 1; scale = 1 }
+                Behavior on opacity { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
             }
 
             Rectangle {
@@ -101,7 +112,7 @@ ApplicationWindow {
 
             Item {
                 id: nav
-                x: 12; y: 100; width: parent.width - 24; height: model.length * 48
+                x: 12; y: brand.y + brand.height + 26; width: parent.width - 24; height: model.length * 48
                 readonly property var model: [ { t: "Library", g: "\uE80F" }, { t: "Settings", g: "\uE713" }, { t: "About", g: "\uE946" } ]
 
                 // The selection: a flat band across the whole sidebar, edge to edge, in the accent's soft tint.

@@ -13,7 +13,12 @@ Flickable {
     property var check: ({ ok: false, error: "" })
     readonly property bool soon: g ? g.status === "soon" : false
     readonly property bool needKeys: g ? g.needs_keys && !app.settingsState.keys : false
-    readonly property bool ready: g && check.ok && g.blocked === "" && !soon && !needKeys
+    // 1.2.0: an app (homebrew, port.json "kind": "app") needs no game files; it picks the NSP's title ID instead.
+    readonly property bool isApp: g ? g.kind === "app" : false
+    readonly property bool ready: g && (isApp || check.ok) && g.blocked === "" && !soon && !needKeys
+    property bool tidRandom: false
+    property string randomId: ""
+    property bool regenAfterBuild: false
     // 1.1.0: the port's build options (port.json "options"), shown once the game files are found. Each starts at the
     // port's recommended choice.
     readonly property var options: g && g.options ? g.options : []
@@ -44,6 +49,15 @@ Flickable {
     onGChanged: {
         path = (typeof startPath !== "undefined" && startPath !== "" && g) ? startPath : ""
         check = ({ ok: false, error: "" }); chosen = ({}); contentY = 0
+        tidRandom = app.settingsState.random_title_id === true
+        randomId = (g && g.kind === "app") ? bridge.randomTitleId() : ""
+    }
+    // With "random title ID for every build" on, each finished build leaves a fresh ID for the next one.
+    Connections {
+        target: bridge
+        function onBusyChanged() {
+            if (!bridge.busy && page.regenAfterBuild) { page.regenAfterBuild = false; page.randomId = bridge.randomTitleId() }
+        }
     }
     onPathChanged: validate.restart()
     Timer {
@@ -62,8 +76,11 @@ Flickable {
         var values = {}
         for (var i = 0; i < options.length; i++)
             values[options[i].id] = chosen[options[i].id] !== undefined ? chosen[options[i].id] : options[i].default
-        var r = JSON.parse(bridge.start(JSON.stringify({ id: g.id, path: path.trim(), options: values }), dry))
+        var args = { id: g.id, path: isApp ? "" : path.trim(), options: values }
+        if (isApp && tidRandom) args.title_id = randomId
+        var r = JSON.parse(bridge.start(JSON.stringify(args), dry))
         if (!r.ok) { app.toast(r.error, "bad"); return }
+        if (isApp && tidRandom && !dry && app.settingsState.random_title_id === true) regenAfterBuild = true
         app.op.begin((dry ? "Preview: " : "Setting up ") + g.name, dry)
     }
 
@@ -97,6 +114,7 @@ Flickable {
                     spacing: 10
                     Text { text: page.g ? page.g.name : ""; color: Theme.text; font.family: Theme.fontDisplay; font.pixelSize: 30; font.weight: Font.DemiBold; font.letterSpacing: -0.5 }
                     Chip { visible: page.g && page.g.version !== ""; text: page.g ? "v" + page.g.version : ""; tone: "neutral" }
+                    Chip { visible: page.isApp; text: "Latest release"; tone: "neutral" }
                     Chip { visible: page.soon; text: "Coming soon"; tone: "accent" }
                     Chip { visible: page.g && page.g.blocked !== ""; text: "Update app"; tone: "bad" }
                 }
@@ -114,7 +132,7 @@ Flickable {
         // 1. Game files
         Card {
             Layout.fillWidth: true; revealOn: page.active; order: 1
-            visible: !page.soon
+            visible: !page.soon && !page.isApp
             ColumnLayout {
                 width: parent.width; spacing: 12
                 RowLayout {
@@ -122,7 +140,7 @@ Flickable {
                     Text { text: "Your game files"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.fillWidth: true }
                     Chip { visible: page.check.ok; text: "Found: " + (page.check.label || ""); tone: "good"; glyph: "" }
                 }
-                Text { text: page.g && page.g.input ? page.g.input.hint : ""; color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Text { text: (page.g && page.g.input && page.g.input.hint) || ""; color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     Field {
@@ -182,6 +200,54 @@ Flickable {
                             onActivated: function (i) { page.choose(modelData.id, modelData.choices[i].value) }
                         }
                     }
+                }
+            }
+        }
+
+        // 1c. Title ID (1.2.0, apps only): the app's own, or a random one for a separate copy
+        Card {
+            Layout.fillWidth: true; revealOn: page.active && page.isApp; order: 1
+            visible: !page.soon && page.isApp
+            ColumnLayout {
+                width: parent.width; spacing: 12
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 10
+                    Text { text: "Title ID"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                    Chip { visible: page.app.settingsState.random_title_id === true; text: "Random for every build"; tone: "info" }
+                }
+                Text {
+                    text: page.tidRandom
+                          ? "A new title: it installs next to any copy you already have, with its own HOME Menu icon."
+                          : "The app's own ID. It replaces a copy installed with the same ID, such as the forwarder from the app's release."
+                    color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 10
+                    Combo {
+                        Layout.preferredWidth: 260
+                        controlled: true
+                        model: [ { value: "own", label: "The app's own ID" }, { value: "random", label: "A random ID" } ]
+                        currentIndex: page.tidRandom ? 1 : 0
+                        onActivated: function (i) { page.tidRandom = i === 1 }
+                    }
+                    Text {
+                        id: tidText
+                        text: page.tidRandom ? page.randomId : (page.g ? page.g.title_id : "")
+                        color: Theme.text; font.family: Theme.mono; font.pixelSize: 15; font.letterSpacing: 0.6
+                        Layout.leftMargin: 6
+                        Behavior on text {
+                            SequentialAnimation {
+                                NumberAnimation { target: tidText; property: "opacity"; to: 0; duration: Theme.fast; easing.type: Easing.OutCubic }
+                                PropertyAction { }
+                                NumberAnimation { target: tidText; property: "opacity"; to: 1; duration: Theme.base; easing.type: Easing.OutCubic }
+                            }
+                        }
+                    }
+                    Btn {
+                        visible: page.tidRandom; kind: "ghost"; glyph: "\uE72C"; text: "New ID"
+                        onClicked: page.randomId = bridge.randomTitleId()
+                    }
+                    Item { Layout.fillWidth: true }
                 }
             }
         }

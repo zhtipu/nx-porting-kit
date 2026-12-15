@@ -17,6 +17,7 @@ class Ctx:
         self.emit = emit
         self.cancel = cancel or threading.Event()
         self.vars: dict = {}
+        self.title_id = ""          # 1.2.0: an app's chosen title ID, "" for the port's own
 
     # ---- output ----
     def log(self, text: str) -> None:

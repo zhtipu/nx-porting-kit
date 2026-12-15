@@ -17,6 +17,7 @@ from . import net, paths, settings
 from .steps import KNOWN_STEPS
 
 STATUSES = ("stable", "beta", "soon")
+KINDS = ("game", "app")
 # 1.1.0: the catalog's source repository is private; its published form is one file, catalog.zip, on the prerelease
 # tagged "catalog" of the app's own public repository (never the "latest" release the updater reads). Built in, never
 # shown. NXPK_DEV_ASSETS can map "zhtipu/nx-porting-kit/catalog.zip" to a local file.
@@ -50,6 +51,8 @@ def _validate(m: dict) -> dict:
     m.setdefault("steps", [])
     m.setdefault("tagline", "")
     m.setdefault("accent", "")
+    if m.get("kind") not in KINDS:     # 1.2.0: "app" (a homebrew app: no game files) or "game"
+        m["kind"] = "game"
     reasons = []
     if _ver(m.get("requires_app", "0")) > _ver(paths.APP_VERSION):
         reasons.append(f"needs NX Porting Kit {m['requires_app']} or newer")
@@ -135,7 +138,7 @@ def refresh_remote(force: bool = False) -> dict:
         name = m.get("name", gid)
         if gid not in known:
             new.append(name)
-        elif known[gid] != _comparable(m):
+        elif known[gid] != _comparable(_validate(json.loads(json.dumps(m)))):   # same defaults on both sides
             updated.append(name)
     return {"ok": True, "new": new, "updated": updated, "error": ""}
 
@@ -167,6 +170,8 @@ def public_view(m: dict) -> dict:
         "steps": [t for t, _, _ in __import__("nxportingkit.runner", fromlist=["x"]).group_steps(m["steps"])],
         "needs_keys": any(s.get("type") == "pack_nsp" for s in m["steps"]),
         "options": public_options(m),
+        "kind": m["kind"],
+        "title_id": str((m.get("nsp") or {}).get("title_id", "")).upper(),
     }
 
 

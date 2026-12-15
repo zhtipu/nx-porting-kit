@@ -40,6 +40,7 @@ def main():
     ctx.setContextProperty("dialogs", dialogs)
     ctx.setContextProperty("startPage", int(args[args.index("--page") + 1]) if "--page" in args else 0)
     ctx.setContextProperty("startGame", args[args.index("--game") + 1] if "--game" in args else "")
+    ctx.setContextProperty("startTab", int(args[args.index("--tab") + 1]) if "--tab" in args else 0)
     # Development: --path fills the game page's game files field (with --game and --shot, to see the page as it is
     # once a game is found).
     ctx.setContextProperty("startPath", args[args.index("--path") + 1] if "--path" in args else "")

@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "nxtv",
+  "kind": "app",
+  "name": "NX TV",
+  "tagline": "Homebrew app  ·  Live TV",
+  "version": "",
+  "status": "stable",
+  "order": 120,
+  "requires_app": "1.2.0",
+  "accent": "#EB313F",
+  "icon": "icon.jpg",
+  "disk_gb": 1,
+  "about": "Live TV on the Switch: channels by category, search, quick switching with L and R, and automatic recovery when a stream drops. This builds a standalone NSP of the latest release, so the app gets its own icon on the HOME Menu.",
+  "nsp": {
+    "title": "NX TV",
+    "title_id": "010FF000FFFF0003",
+    "publisher": "github.com/zhtipu"
+  },
+  "notes": [
+    "The NSP carries the app and copies it to /switch/NXTV/NXTV.nro on the SD card when that copy is missing or older, then starts it from there. The app's own updates keep working.",
+    "Settings and servers stay in /switch/NXTV and are shared with the NRO version."
+  ],
+  "outputs_help": "One NSP, ready to install on your Switch.",
+  "steps": [
+    {
+      "type": "fetch",
+      "title": "Download the app",
+      "source": "release",
+      "repo": "zhtipu/nx-tv",
+      "asset": "NXTV.nro",
+      "dest": "app/app.nro"
+    },
+    {
+      "type": "fetch",
+      "title": "Download the app",
+      "source": "release",
+      "repo": "zhtipu/nx-porting-kit",
+      "tag": "loaders",
+      "asset": "app-loader.zip",
+      "dest": "loader",
+      "unzip": true
+    },
+    {
+      "type": "write_file",
+      "title": "Build the NSP",
+      "path": "app/forward.cfg",
+      "text": "sd=/switch/NXTV/NXTV.nro\n"
+    },
+    {
+      "type": "pack_nsp",
+      "title": "Build the NSP",
+      "version_from": "app/app.nro",
+      "exefs": {
+        "main": "loader/main",
+        "npdm": "loader/main.npdm"
+      },
+      "romfs": [
+        {
+          "from": "app/app.nro",
+          "to": "app.nro"
+        },
+        {
+          "from": "app/forward.cfg",
+          "to": "forward.cfg"
+        }
+      ]
+    }
+  ]
+}

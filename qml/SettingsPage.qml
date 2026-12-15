@@ -87,8 +87,27 @@ Flickable {
             }
         }
 
+        // 1.2.0: apps (homebrew apps built as standalone NSPs)
         Card {
             Layout.fillWidth: true; revealOn: page.active; order: 3
+            ColumnLayout {
+                width: parent.width; spacing: 12
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Apps"; color: Theme.text; font.family: Theme.font; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                    Text { text: "Random title ID for every build"; color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13 }
+                    Toggle { checked: page.app.settingsState.random_title_id === true; controlled: true; onToggled: page.app.saveSettings({ random_title_id: !(page.app.settingsState.random_title_id === true) }) }
+                }
+                Text {
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    text: "On: every app NSP gets a new title ID, so each one installs as its own title. Off: apps use their own ID, and you can still pick a random one on the app's page."
+                    color: Theme.textDim; font.family: Theme.font; font.pixelSize: 13
+                }
+            }
+        }
+
+        Card {
+            Layout.fillWidth: true; revealOn: page.active; order: 4
             ColumnLayout {
                 width: parent.width; spacing: 12
                 RowLayout {

@@ -2,7 +2,7 @@
 import os
 import sys
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 APP_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 

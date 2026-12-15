@@ -40,3 +40,13 @@ def copy(s: dict, ctx) -> None:
             raise StepError(f"Missing file: {os.path.basename(src)}")
         _transfer(src, dst, bool(s.get("move")))
         ctx.log(f"{os.path.basename(src)} -> {os.path.relpath(dst, ctx.work) if dst.startswith(ctx.work) else dst}")
+
+
+@step("write_file")
+def write_file(s: dict, ctx) -> None:
+    """1.2.0: a small text file the port spells out (an app NSP's forward.cfg). {names} in the text are filled in."""
+    dst = ctx.path(s["path"])
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with open(dst, "w", encoding="utf-8", newline="\n") as f:
+        f.write(ctx.fmt(str(s.get("text", ""))))
+    ctx.log(f"Wrote {os.path.basename(dst)}")

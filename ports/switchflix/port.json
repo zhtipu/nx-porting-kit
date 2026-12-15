@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "switchflix",
+  "kind": "app",
+  "name": "SwitchFlix",
+  "tagline": "Homebrew app  ·  Media server player",
+  "version": "",
+  "status": "stable",
+  "order": 110,
+  "requires_app": "1.2.0",
+  "accent": "#E5161E",
+  "icon": "icon.jpg",
+  "disk_gb": 1,
+  "about": "Browse and stream your media servers on the Switch: Emby, plain file indexes (h5ai, Apache, nginx, WebDAV, FTP) and flix movie sites, with posters, search and subtitles. This builds a standalone NSP of the latest release, so the app gets its own icon on the HOME Menu.",
+  "nsp": {
+    "title": "SwitchFlix",
+    "title_id": "010FF000FFFF0A11",
+    "publisher": "github.com/zhtipu"
+  },
+  "notes": [
+    "The NSP carries the app and copies it to /switch/SwitchFlix/SwitchFlix.nro on the SD card when that copy is missing or older, then starts it from there. The app's own updates keep working.",
+    "Settings and servers stay in /switch/SwitchFlix and are shared with the NRO version."
+  ],
+  "outputs_help": "One NSP, ready to install on your Switch.",
+  "steps": [
+    {
+      "type": "fetch",
+      "title": "Download the app",
+      "source": "release",
+      "repo": "zhtipu/switchflix",
+      "asset": "SwitchFlix.nro",
+      "dest": "app/app.nro"
+    },
+    {
+      "type": "fetch",
+      "title": "Download the app",
+      "source": "release",
+      "repo": "zhtipu/nx-porting-kit",
+      "tag": "loaders",
+      "asset": "app-loader.zip",
+      "dest": "loader",
+      "unzip": true
+    },
+    {
+      "type": "write_file",
+      "title": "Build the NSP",
+      "path": "app/forward.cfg",
+      "text": "sd=/switch/SwitchFlix/SwitchFlix.nro\n"
+    },
+    {
+      "type": "pack_nsp",
+      "title": "Build the NSP",
+      "version_from": "app/app.nro",
+      "exefs": {
+        "main": "loader/main",
+        "npdm": "loader/main.npdm"
+      },
+      "romfs": [
+        {
+          "from": "app/app.nro",
+          "to": "app.nro"
+        },
+        {
+          "from": "app/forward.cfg",
+          "to": "forward.cfg"
+        }
+      ]
+    }
+  ]
+}

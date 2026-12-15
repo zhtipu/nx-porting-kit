@@ -5,7 +5,7 @@ foreach ($t in 'node.exe', 'hacbrewpack.exe') {
 }
 Get-Process NXPortingKit -ErrorAction SilentlyContinue | Stop-Process -Force
 python -m PyInstaller --noconfirm --windowed --name NXPortingKit --icon assets/icon.ico `
-  --add-data "qml;qml" --add-data "ports;ports" --add-data "resources;resources" --add-data "tools;tools" --add-data "licenses;licenses" --add-data "assets/icon.png;assets" --add-data "assets/icon.ico;assets" `
+  --add-data "qml;qml" --add-data "ports;ports" --add-data "resources;resources" --add-data "tools;tools" --add-data "licenses;licenses" --add-data "assets/icon.png;assets" --add-data "assets/icon.ico;assets" --add-data "assets/header.png;assets" --add-data "assets/header_dark.png;assets" `
   --exclude-module PySide6.QtWebEngineCore --exclude-module PySide6.QtWebEngineWidgets --exclude-module PySide6.QtWebEngineQuick --exclude-module PySide6.QtWebChannel --exclude-module PySide6.QtPdf --exclude-module PySide6.QtPdfWidgets --exclude-module numpy `
   main.py
 

@@ -59,7 +59,9 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
-def download(url: str, dest: str, progress=None, cancel=None, sha256: str | None = None) -> str:
+def download(url: str, dest: str, progress=None, cancel=None, sha256: str | None = None, received=None) -> str:
+    """`progress(fraction)` when the server says the size; otherwise `received(bytes)` (1.2.0: repository archives
+    come without a size, and a bar that never moved looked stuck)."""
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     tmp = dest + ".part"
     req = urllib.request.Request(url, headers={"User-Agent": UA})
@@ -67,7 +69,7 @@ def download(url: str, dest: str, progress=None, cancel=None, sha256: str | None
     try:
         with urllib.request.urlopen(req, timeout=20) as r, open(tmp, "wb") as f:
             total = int(r.headers.get("Content-Length") or 0)
-            done = 0
+            done = shown = 0
             while True:
                 if cancel and cancel.is_set():
                     raise NetError("Cancelled.")
@@ -79,6 +81,9 @@ def download(url: str, dest: str, progress=None, cancel=None, sha256: str | None
                 done += len(b)
                 if progress and total:
                     progress(done / total)
+                elif received and done - shown >= 1 << 20:
+                    shown = done
+                    received(done)
     except NetError:
         _rm(tmp)
         raise
@@ -121,7 +126,7 @@ def latest_tag(repo: str, timeout: float = 8.0) -> str:
     return final.rsplit("/", 1)[-1]
 
 
-def fetch_cached(key: str, resolve_url, dest_name: str, progress=None, cancel=None, sha256=None) -> str:
+def fetch_cached(key: str, resolve_url, dest_name: str, progress=None, cancel=None, sha256=None, received=None) -> str:
     """Returns a local path. A dev override wins; then the cache (when the checksum matches); then the network."""
     local = dev_override(key)
     if local:
@@ -129,7 +134,7 @@ def fetch_cached(key: str, resolve_url, dest_name: str, progress=None, cancel=No
     dest = os.path.join(paths.cache_dir(), re.sub(r"[^A-Za-z0-9._-]+", "_", key) + "__" + dest_name)
     if os.path.isfile(dest) and sha256 and sha256_file(dest).lower() == sha256.lower():
         return dest
-    return download(resolve_url(), dest, progress, cancel, sha256)
+    return download(resolve_url(), dest, progress, cancel, sha256, received)
 
 
 def clear_dir(path: str) -> None:

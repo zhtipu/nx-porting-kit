@@ -6,7 +6,7 @@ import shutil
 import threading
 import time
 
-from . import catalog, gamefile, net, settings
+from . import catalog, gamefile, net, nsp, settings
 from .steps import REGISTRY, Skip, StepError
 from .steps.context import Ctx
 
@@ -17,9 +17,10 @@ def preflight(port: dict, game: str, out_dir: str) -> str | None:
         return "This port " + port["blocked"] + "."
     if port["status"] == "soon" or not port["steps"]:
         return "This port is not ready to install yet."
-    g = gamefile.inspect(game, port.get("input", {}))
-    if not g["ok"]:
-        return g["error"]
+    if port.get("kind") != "app":      # 1.2.0: an app needs no game files
+        g = gamefile.inspect(game, port.get("input", {}))
+        if not g["ok"]:
+            return g["error"]
     if any(s.get("type") == "pack_nsp" for s in port["steps"]) and not settings.keys_present():
         return "Add your prod.keys in Settings first."
     need = int(float(port.get("disk_gb", 0)) * (1 << 30))
@@ -49,11 +50,24 @@ def group_steps(steps: list) -> list:
     return groups
 
 
-def run_port(port: dict, game: str, out_dir: str, emit, cancel: threading.Event, options: dict | None = None) -> bool:
+def app_title_id(port: dict, requested: str | None) -> str:
+    """1.2.0: the title ID an app's build uses: the one the user chose on the page, else a new random one when the
+    setting asks for it, else "" (the port's own). Games always keep their own."""
+    if port.get("kind") != "app":
+        return ""
+    if requested:
+        return requested.upper() if nsp.valid_app_title_id(requested) else ""
+    return nsp.random_title_id() if settings.load().get("random_title_id") else ""
+
+
+def run_port(port: dict, game: str, out_dir: str, emit, cancel: threading.Event, options: dict | None = None,
+             title_id: str | None = None) -> bool:
     ctx = Ctx(port, game, out_dir, emit, cancel)
-    g = gamefile.inspect(game, port.get("input", {}))
-    if g.get("path"):                       # a package found inside a chosen folder
-        ctx.game = g["path"]
+    if port.get("kind") != "app":
+        g = gamefile.inspect(game, port.get("input", {}))
+        if g.get("path"):                   # a package found inside a chosen folder
+            ctx.game = g["path"]
+    ctx.title_id = app_title_id(port, title_id)
     steps = port["steps"]
     groups = group_steps(steps)
     of = {i: gi for gi, grp in enumerate(groups) for i in range(grp[1], grp[2] + 1)}

@@ -12,6 +12,7 @@ from .fsutil import safe_replace
 DEFAULTS = {
     "output_dir": "",
     "check_catalog": True,
+    "random_title_id": False,       # 1.2.0: apps get a new random title ID on every build
 }
 
 

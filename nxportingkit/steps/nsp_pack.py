@@ -22,6 +22,8 @@ def pack_nsp(s: dict, ctx) -> None:
             raise StepError("This port does not say how to name its NSP.")
     if not re.fullmatch(r"[0-9A-Fa-f]{16}", meta["title_id"]):
         raise StepError("This port has an invalid title ID.")
+    # 1.2.0: an app may be built under another title ID (the user's choice: random, or one they keep).
+    title_id = (getattr(ctx, "title_id", "") or meta["title_id"]).upper()
     if not settings.keys_present():
         raise StepError("prod.keys is not set up yet. Add it in Settings.")
     exe = find_tool("hacbrewpack")
@@ -51,12 +53,16 @@ def pack_nsp(s: dict, ctx) -> None:
     icon = ctx.path(s["icon"]) if s.get("icon") else os.path.join(ctx.port["_dir"], ctx.port.get("icon", "icon.png"))
     if not os.path.isfile(icon):
         raise StepError("The port has no icon for the HOME Menu.")
-    nsp.write_control(os.path.join(stage, "control"), icon, meta["title"], meta["publisher"],
-                      meta.get("version") or ctx.port.get("version", "1.0.0"), meta["title_id"])
+    # 1.2.0: "version_from" names an NRO in the work folder whose own version the NSP takes (an app's release).
+    version = str(meta.get("version") or ctx.port.get("version", "1.0.0"))
+    if s.get("version_from"):
+        version = nsp.nro_version(ctx.path(s["version_from"])) or version
+    ctx.log(f"Title ID {title_id}, version {version}")
+    nsp.write_control(os.path.join(stage, "control"), icon, meta["title"], meta["publisher"], version, title_id)
 
     ctx.log("Packing the NSP. This takes a few minutes for a large game.")
     ctx.progress(-1, "Packing")
-    run([exe, "--keyset", settings.keys_path(), "--titleid", meta["title_id"].lower(), "--exefsdir", "exefs",
+    run([exe, "--keyset", settings.keys_path(), "--titleid", title_id.lower(), "--exefsdir", "exefs",
          "--romfsdir", "romfs", "--controldir", "control", "--nologo", "--nspdir", "out", "--ncadir", "nca",
          "--tempdir", "temp", "--backupdir", "backup"], stage, ctx, "hacBrewPack")
 
@@ -64,8 +70,7 @@ def pack_nsp(s: dict, ctx) -> None:
     if not built:
         raise StepError("Packing finished but no NSP came out. Check that prod.keys is complete and current.")
     os.makedirs(ctx.out, exist_ok=True)
-    version = _safe_name(str(meta.get("version") or ctx.port.get("version", "1.0.0")))
-    final = os.path.join(ctx.out, f"{_safe_name(meta['title'])} [{meta['title_id'].upper()}][v{version}].nsp")
+    final = os.path.join(ctx.out, f"{_safe_name(meta['title'])} [{title_id}][v{_safe_name(version)}].nsp")
     if os.path.exists(final):
         os.remove(final)
     shutil.move(built[0], final)
