@@ -51,6 +51,14 @@ def pack_nsp(s: dict, ctx) -> None:
     ctx.log(f"NSP contents: {len(romfs)} files, {total / 1e6:.0f} MB")
 
     icon = ctx.path(s["icon"]) if s.get("icon") else os.path.join(ctx.port["_dir"], ctx.port.get("icon", "icon.png"))
+    # 1.2.1: "icon_from" names an NRO whose own icon the NSP takes (an app's release picks its icon, not the catalog).
+    if s.get("icon_from"):
+        own = os.path.join(ctx.work, "nro_icon.jpg")
+        if nsp.nro_icon(ctx.path(s["icon_from"]), own):
+            icon = own
+            ctx.log("Icon: the one inside the app")
+        else:
+            ctx.log("Icon: the app has none, using the library picture")
     if not os.path.isfile(icon):
         raise StepError("The port has no icon for the HOME Menu.")
     # 1.2.0: "version_from" names an NRO in the work folder whose own version the NSP takes (an app's release).

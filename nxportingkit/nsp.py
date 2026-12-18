@@ -59,26 +59,49 @@ def write_control(folder: str, icon_src: str, title: str, publisher: str, versio
 
 
 # ---- 1.2.0: apps -----------------------------------------------------------------------------------------------
-def nro_version(path: str) -> str:
-    """The display version in an NRO's embedded NACP (its asset section), or "" when it has none."""
+def _nro_asset(path: str, index: int, limit: int) -> bytes:
+    """One entry of an NRO's asset section (0 icon, 1 NACP), or b"" when the NRO has none."""
     try:
         with open(path, "rb") as f:
             head = f.read(0x80)
             if len(head) < 0x80 or head[0x10:0x14] != b"NRO0":
-                return ""
+                return b""
             size = struct.unpack_from("<I", head, 0x18)[0]
             f.seek(size)
             aset = f.read(0x38)
             if len(aset) < 0x38 or aset[:4] != b"ASET":
-                return ""
-            nacp_off, nacp_size = struct.unpack_from("<QQ", aset, 0x18)
-            if nacp_size < 0x3070:
-                return ""
-            f.seek(size + nacp_off + 0x3060)
-            raw = f.read(16)
+                return b""
+            off, length = struct.unpack_from("<QQ", aset, 0x8 + index * 0x10)
+            if not 0 < length <= limit:
+                return b""
+            f.seek(size + off)
+            data = f.read(length)
+            return data if len(data) == length else b""
     except OSError:
+        return b""
+
+
+def nro_version(path: str) -> str:
+    """The display version in an NRO's embedded NACP (its asset section), or "" when it has none."""
+    nacp = _nro_asset(path, 1, 0x4000)
+    if len(nacp) < 0x3070:
         return ""
-    return raw.split(b"\0", 1)[0].decode("ascii", "ignore").strip()
+    return nacp[0x3060:0x3070].split(b"\0", 1)[0].decode("ascii", "ignore").strip()
+
+
+def nro_icon(path: str, dest: str) -> bool:
+    """1.2.1: writes the icon an NRO carries (its own HOME Menu picture) to `dest`; False when it has none."""
+    data = _nro_asset(path, 0, 4 << 20)
+    if not data:
+        return False
+    try:
+        from PIL import Image
+        Image.open(io.BytesIO(data)).verify()
+    except Exception:  # noqa: BLE001
+        return False
+    with open(dest, "wb") as f:
+        f.write(data)
+    return True
 
 
 def random_title_id() -> str:

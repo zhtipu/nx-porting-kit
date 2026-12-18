@@ -64,7 +64,8 @@
           "from": "app/forward.cfg",
           "to": "forward.cfg"
         }
-      ]
+      ],
+      "icon_from": "app/app.nro"
     }
   ]
 }
