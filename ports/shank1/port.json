@@ -3,7 +3,7 @@
   "id": "shank1",
   "name": "Shank",
   "tagline": "Xbox Live Arcade  ·  Native Switch port",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "status": "stable",
   "order": 10,
   "requires_app": "1.0.0",
@@ -22,7 +22,7 @@
     "title": "Shank",
     "title_id": "0177110EA0DF0000",
     "publisher": "github.com/zhtipu",
-    "version": "1.0.2"
+    "version": "1.0.4"
   },
   "notes": [
     "Needs about 9 GB of free space while it works."
@@ -44,7 +44,7 @@
       "repo": "zhtipu/shank1-nx",
       "asset": "shank1.nro",
       "dest": "installer/release/shank1.nro",
-      "tag": "v1.0.2"
+      "tag": "v1.0.4"
     },
     {
       "type": "fetch",
